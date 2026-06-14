@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sri Lanka NIC Tool</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md">
+        <h1 class="text-2xl font-bold text-center text-blue-600 mb-6">Sri Lanka NIC Tool</h1>
+        
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Select Birthday</label>
+                <input type="date" id="dob" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Gender</label>
+                <div class="flex gap-4">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="gender" value="male" checked class="w-4 h-4 text-blue-600"> Male
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="gender" value="female" class="w-4 h-4 text-blue-600"> Female
+                    </label>
+                </div>
+            </div>
+
+            <button onclick="calculateNIC()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold p-3 rounded-lg transition duration-200 shadow-md">
+                Generate Partial NIC Base
+            </button>
+        </div>
+
+        <div id="resultBox" class="mt-6 p-4 bg-blue-5 text-blue-900 rounded-lg border border-blue-200 hidden">
+            <h3 class="font-bold text-lg mb-2 text-blue-800">Resulting NIC Patterns:</h3>
+            <div class="space-y-2 text-sm">
+                <p><strong>New Format (12-digit) Base:</strong> <span id="newFormat" class="font-mono bg-blue-100 px-2 py-1 rounded text-base text-blue-700"></span></p>
+                <p><strong>Old Format (10-digit) Base:</strong> <span id="oldFormat" class="font-mono bg-blue-100 px-2 py-1 rounded text-base text-blue-700"></span></p>
+            </div>
+            <p class="text-xs text-gray-500 mt-3 italic">Note: "XXXXX" and "XXXX" represent the unique sequential serial sequence and check digits assigned exclusively by the government database.</p>
+        </div>
+    </div>
+
+    <script>
+        function calculateNIC() {
+            const dobInput = document.getElementById('dob').value;
+            if (!dobInput) {
+                alert('Please select a valid birth date.');
+                return;
+            }
+
+            // Split manually to avoid UTC/Local timezone shifting bugs
+            const [yearStr, monthStr, dayStr] = dobInput.split('-');
+            const year = parseInt(yearStr);
+            const month = parseInt(monthStr);
+            const day = parseInt(dayStr);
+            
+            const gender = document.querySelector('input[name="gender"]:checked').value;
+
+            // Sri Lankan DRP Rule: Every year is calculated with February having 29 days
+            const customMonthDays = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+            
+            // Accumulate days up to the target month
+            let diffInDays = 0;
+            for (let i = 0; i < month - 1; i++) {
+                diffInDays += customMonthDays[i];
+            }
+            diffInDays += day;
+
+            // Apply gender offset (Add 500 for females)
+            let nicDayCode = diffInDays;
+            if (gender === 'female') {
+                nicDayCode += 500;
+            }
+
+            // Format day code to always be 3 digits (e.g., 5 -> 005)
+            const formattedDayCode = String(nicDayCode).padStart(3, '0');
+
+            // Formulate standard partial mask outputs
+            const newNicBase = `${year}${formattedDayCode}XXXX`;
+            const oldNicBase = `${String(year).slice(-2)}${formattedDayCode}XXXV`;
+
+            // Display Results smoothly
+            document.getElementById('newFormat').innerText = newNicBase;
+            document.getElementById('oldFormat').innerText = oldNicBase;
+            document.getElementById('resultBox').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
